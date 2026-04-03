@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AI Interview System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#08090f;--surface:#10111a;--surface2:#181924;--border:#252535;
+  --accent:#7c6fff;--accent2:#00e5b0;--accent3:#ff6b6b;--warn:#ffb347;
+  --text:#e8e8f2;--muted:#6868a0;
+  --r1:#7c6fff;--r2:#00b4d8;--r3:#f77f00;
+  --pass:#00e5b0;--fail:#ff6b6b;
+  --rad:16px;--shadow:0 12px 48px rgba(0,0,0,.6);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;
+  background-image:linear-gradient(rgba(124,111,255,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(124,111,255,.03) 1px,transparent 1px);
+  background-size:44px 44px;pointer-events:none}
+.orb{position:fixed;border-radius:50%;filter:blur(130px);pointer-events:none;z-index:0}
+.orb1{width:700px;height:700px;top:-250px;left:-200px;background:rgba(124,111,255,.07)}
+.orb2{width:500px;height:500px;bottom:-150px;right:-150px;background:rgba(0,229,176,.05)}
+
+#app{position:relative;z-index:1;max-width:820px;margin:0 auto;padding:36px 20px 80px}
+
+/* HEADER */
+header{text-align:center;margin-bottom:44px;animation:fadeDown .6s ease both}
+.logo-badge{display:inline-flex;align-items:center;gap:8px;
+  background:linear-gradient(135deg,rgba(124,111,255,.15),rgba(0,229,176,.1));
+  border:1px solid rgba(124,111,255,.3);padding:6px 18px;border-radius:100px;
+  font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent);
+  letter-spacing:2px;text-transform:uppercase;margin-bottom:18px}
+.logo-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:pulse 2s infinite}
+h1{font-family:'Syne',sans-serif;font-size:clamp(30px,6vw,50px);font-weight:800;
+  letter-spacing:-1px;background:linear-gradient(135deg,#fff 30%,var(--accent));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1;margin-bottom:10px}
+.subtitle{color:var(--muted);font-size:15px;font-weight:300}
+
+/* ROUND PIPELINE */
+.pipeline{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:36px;flex-wrap:wrap;gap:4px}
+.pipe-step{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;min-width:90px;max-width:160px}
+.pipe-icon{width:44px;height:44px;border-radius:50%;border:2px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+  background:var(--surface);transition:all .4s;position:relative}
+.pipe-icon.active{box-shadow:0 0 0 4px rgba(124,111,255,.25)}
+.pipe-icon.cleared{border-color:var(--pass)!important;background:rgba(0,229,176,.1)}
+.pipe-icon.failed{border-color:var(--fail)!important;background:rgba(255,107,107,.1)}
+.pipe-label{font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;
+  letter-spacing:1px;color:var(--muted);text-align:center;transition:color .4s}
+.pipe-label.active{color:var(--text)}
+.pipe-arrow{font-size:18px;color:var(--border);flex-shrink:0;align-self:flex-start;margin-top:12px}
+.pipe-step[data-round="1"] .pipe-icon{border-color:var(--r1)}
+.pipe-step[data-round="2"] .pipe-icon{border-color:var(--r2)}
+.pipe-step[data-round="3"] .pipe-icon{border-color:var(--r3)}
+
+/* TABS */
+.tabs{display:flex;gap:4px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:12px;padding:4px;margin-bottom:24px}
+.tab{flex:1;padding:10px;border:none;background:transparent;color:var(--muted);
+  font-family:'Syne',sans-serif;font-size:13px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.5px;cursor:pointer;border-radius:8px;transition:all .2s}
+.tab.active{background:var(--accent);color:#fff;box-shadow:0 2px 12px rgba(124,111,255,.4)}
+.tab:hover:not(.active){color:var(--text);background:rgba(255,255,255,.04)}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rad);
+  padding:32px;box-shadow:var(--shadow);animation:fadeUp .5s ease both}
+.card-title{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;text-transform:uppercase;
+  letter-spacing:2px;color:var(--accent);margin-bottom:22px;
+  display:flex;align-items:center;gap:8px}
+.card-title::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+
+/* ROUND BANNER */
+.round-banner{border-radius:12px;padding:14px 20px;margin-bottom:22px;
+  display:flex;align-items:center;gap:14px;border:1px solid}
+.round-banner.r1{background:rgba(124,111,255,.08);border-color:rgba(124,111,255,.25)}
+.round-banner.r2{background:rgba(0,180,216,.08);border-color:rgba(0,180,216,.25)}
+.round-banner.r3{background:rgba(247,127,0,.08);border-color:rgba(247,127,0,.25)}
+.rb-icon{font-size:26px}
+.rb-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700}
+.rb-focus{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* FORM */
+.form-group{margin-bottom:18px}
+label{display:block;font-size:11px;font-weight:500;text-transform:uppercase;
+  letter-spacing:1.5px;color:var(--muted);margin-bottom:7px}
+input,select,textarea{width:100%;background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:12px 16px;color:var(--text);
+  font-family:'DM Sans',sans-serif;font-size:15px;transition:border-color .2s,box-shadow .2s;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,111,255,.15)}
+select option{background:var(--surface2)}
+textarea{min-height:110px;resize:vertical;line-height:1.6}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:560px){.form-row{grid-template-columns:1fr}}
+
+/* CHIPS */
+.qchip{background:var(--surface2);border:1px solid var(--border);color:var(--muted);
+  padding:5px 14px;border-radius:100px;font-family:'Syne',sans-serif;font-size:12px;
+  font-weight:600;cursor:pointer;transition:all .18s;white-space:nowrap}
+.qchip:hover,.qchip.active{background:rgba(124,111,255,.15);border-color:var(--accent);color:var(--accent)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px 28px;border-radius:10px;border:none;cursor:pointer;
+  font-family:'Syne',sans-serif;font-size:14px;font-weight:600;
+  letter-spacing:.5px;text-transform:uppercase;transition:all .2s;width:100%}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#9c7bff);color:#fff;
+  box-shadow:0 4px 20px rgba(124,111,255,.35)}
+.btn-primary:hover:not(:disabled){box-shadow:0 6px 28px rgba(124,111,255,.5);transform:translateY(-1px)}
+.btn-success{background:linear-gradient(135deg,#00b894,var(--accent2));color:#0a0a0f;
+  box-shadow:0 4px 20px rgba(0,229,176,.3)}
+.btn-success:hover:not(:disabled){transform:translateY(-1px)}
+.btn-warn{background:linear-gradient(135deg,#f77f00,#ffb347);color:#0a0a0f;
+  box-shadow:0 4px 20px rgba(247,127,0,.3)}
+.btn-warn:hover:not(:disabled){transform:translateY(-1px)}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-outline:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn-row{display:flex;gap:12px}
+.btn-row .btn{flex:1}
+
+/* PROGRESS */
+.q-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.q-badge{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent2);letter-spacing:1px}
+.progress-bar{height:4px;background:var(--surface2);border-radius:100px;overflow:hidden;margin-bottom:22px}
+.progress-fill{height:100%;border-radius:100px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+  transition:width .5s cubic-bezier(.4,0,.2,1)}
+.question-text{font-family:'Syne',sans-serif;font-size:19px;font-weight:600;line-height:1.55;
+  color:var(--text);padding:20px;background:var(--surface2);border-radius:12px;
+  border-left:3px solid var(--accent);margin-bottom:24px}
+
+/* FEEDBACK */
+.feedback-block{background:rgba(124,111,255,.08);border:1px solid rgba(124,111,255,.2);
+  border-radius:12px;padding:16px 20px;margin-bottom:18px;animation:fadeUp .4s ease both}
+.fb-label{font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;
+  letter-spacing:1.5px;color:var(--accent);margin-bottom:8px}
+.fb-text{font-size:14px;line-height:1.7;color:var(--muted)}
+.score-chip{display:inline-flex;align-items:center;gap:4px;
+  background:rgba(0,229,176,.1);border:1px solid rgba(0,229,176,.2);
+  color:var(--accent2);font-family:'JetBrains Mono',monospace;font-size:13px;
+  font-weight:600;padding:4px 12px;border-radius:100px;margin-top:8px}
+
+/* ROUND RESULT CARD */
+.round-result{border-radius:var(--rad);padding:28px;text-align:center;
+  border:1px solid;margin-bottom:0;animation:fadeUp .5s ease both}
+.round-result.cleared{background:rgba(0,229,176,.07);border-color:rgba(0,229,176,.25)}
+.round-result.failed{background:rgba(255,107,107,.07);border-color:rgba(255,107,107,.25)}
+.rr-verdict{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:12px}
+.rr-rating{font-family:'JetBrains Mono',monospace;font-size:36px;font-weight:700;margin-bottom:6px}
+.rr-rating span{font-size:18px;color:var(--muted)}
+.rr-feedback{font-size:14px;line-height:1.7;color:var(--muted);
+  background:var(--surface2);border-radius:10px;padding:14px;margin:14px 0;text-align:left}
+.next-round-preview{background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:14px 18px;margin-bottom:16px;text-align:left}
+.nrp-label{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:4px;font-family:'JetBrains Mono',monospace}
+.nrp-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:2px}
+.nrp-focus{font-size:13px;color:var(--muted)}
+
+/* REPORT */
+.report-hero{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--rad);padding:36px 32px;text-align:center;
+  margin-bottom:18px;animation:fadeUp .5s ease both}
+.verdict-badge{display:inline-block;font-family:'Syne',sans-serif;font-size:17px;
+  font-weight:700;padding:10px 28px;border-radius:100px;margin-bottom:18px}
+.vb-pass{background:rgba(0,229,176,.15);color:var(--pass);border:1px solid rgba(0,229,176,.3)}
+.vb-fail{background:rgba(255,107,107,.15);color:var(--fail);border:1px solid rgba(255,107,107,.3)}
+.rating-ring{width:120px;height:120px;margin:0 auto 16px;position:relative;
+  display:flex;align-items:center;justify-content:center}
+.rating-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:var(--surface2);stroke-width:8}
+.ring-fill{fill:none;stroke-width:8;stroke-linecap:round;
+  transition:stroke-dashoffset 1s cubic-bezier(.4,0,.2,1)}
+.rating-num{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;position:relative;z-index:1}
+.rating-sub{font-size:12px;color:var(--muted);position:relative;z-index:1}
+
+.rounds-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+@media(max-width:580px){.rounds-grid{grid-template-columns:1fr}}
+.round-card{border-radius:12px;padding:16px;border:1px solid;text-align:center}
+.rc-r1{background:rgba(124,111,255,.07);border-color:rgba(124,111,255,.2)}
+.rc-r2{background:rgba(0,180,216,.07);border-color:rgba(0,180,216,.2)}
+.rc-r3{background:rgba(247,127,0,.07);border-color:rgba(247,127,0,.2)}
+.rc-label{font-family:'JetBrains Mono',monospace;font-size:10px;text-transform:uppercase;
+  letter-spacing:1px;color:var(--muted);margin-bottom:6px}
+.rc-rating{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:4px}
+.rc-verdict{font-size:12px;font-weight:600}
+
+/* QA breakdown */
+.qa-item{background:var(--surface2);border:1px solid var(--border);border-radius:12px;
+  padding:18px;margin-bottom:10px;animation:fadeUp .4s ease both;transition:border-color .2s}
+.qa-item:hover{border-color:rgba(124,111,255,.3)}
+.qa-num{font-family:'JetBrains Mono',monospace;font-size:11px;text-transform:uppercase;
+  letter-spacing:1.5px;color:var(--accent);margin-bottom:6px;
+  display:flex;justify-content:space-between;align-items:center}
+.qa-q{font-size:14px;font-weight:500;margin-bottom:8px}
+.qa-a{font-size:13px;color:var(--muted);margin-bottom:8px;line-height:1.6}
+.qa-fb{font-size:12px;color:var(--muted);font-style:italic;line-height:1.6}
+.sc-chip{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;
+  padding:3px 10px;border-radius:6px}
+.sc-hi{color:var(--pass);background:rgba(0,229,176,.1)}
+.sc-mi{color:#ffd93d;background:rgba(255,217,61,.1)}
+.sc-lo{color:var(--fail);background:rgba(255,107,107,.1)}
+
+/* ALL INTERVIEWS LIST */
+.interviews-list{display:flex;flex-direction:column;gap:10px}
+.interview-row{display:flex;align-items:center;justify-content:space-between;
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:14px 18px;transition:border-color .2s,transform .15s;animation:fadeUp .4s ease both;cursor:pointer}
+.interview-row:hover{border-color:rgba(124,111,255,.3);transform:translateX(4px)}
+.irow-info{flex:1}
+.irow-name{font-weight:600;font-size:15px}
+.irow-meta{font-size:12px;color:var(--muted);margin-top:2px}
+.irow-right{display:flex;align-items:center;gap:10px}
+.status-pill{font-family:'JetBrains Mono',monospace;font-size:10px;
+  padding:4px 10px;border-radius:100px;text-transform:uppercase;white-space:nowrap}
+.pill-prog{background:rgba(255,165,0,.1);color:orange;border:1px solid rgba(255,165,0,.2)}
+.pill-done{background:rgba(124,111,255,.1);color:var(--accent);border:1px solid rgba(124,111,255,.2)}
+.pill-fail{background:rgba(255,107,107,.1);color:var(--fail);border:1px solid rgba(255,107,107,.2)}
+
+/* LOADER */
+.loader-wrap{display:flex;flex-direction:column;align-items:center;gap:16px;padding:52px}
+.loader{width:40px;height:40px;border:3px solid var(--surface2);border-top-color:var(--accent);
+  border-radius:50%;animation:spin .8s linear infinite}
+.loader-text{color:var(--muted);font-size:13px;font-family:'JetBrains Mono',monospace}
+
+/* TOAST */
+#toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  padding:12px 24px;border-radius:10px;font-size:14px;box-shadow:var(--shadow);
+  transition:transform .3s,opacity .3s;opacity:0;z-index:999;
+  max-width:380px;text-align:center}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+#toast.error{border-color:var(--accent3);color:var(--accent3)}
+#toast.success{border-color:var(--accent2);color:var(--accent2)}
+
+.hidden{display:none!important}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div><div class="orb orb2"></div>
+<div id="toast"></div>
+<div id="app">
+
+<header>
+  <div class="logo-badge"><span class="logo-dot"></span>Spring AI · Groq · LLaMA 3.3</div>
+  <h1>AI Interview System</h1>
+  <p class="subtitle">3-Round technical interview — each round must be cleared to advance</p>
+</header>
+
+<!-- ROUND PIPELINE -->
+<div class="pipeline" id="pipeline">
+  <div class="pipe-step" data-round="1" id="pipe1">
+    <div class="pipe-icon" id="pipeIcon1">🧩</div>
+    <div class="pipe-label" id="pipeLabel1">Round 1<br>Core Tech</div>
+  </div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step" data-round="2" id="pipe2">
+    <div class="pipe-icon" id="pipeIcon2">⚙️</div>
+    <div class="pipe-label" id="pipeLabel2">Round 2<br>Advanced</div>
+  </div>
+  <div class="pipe-arrow">→</div>
+  <div class="pipe-step" data-round="3" id="pipe3">
+    <div class="pipe-icon" id="pipeIcon3">🤝</div>
+    <div class="pipe-label" id="pipeLabel3">Round 3<br>Managerial</div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('interview')">Interview</button>
+  <button class="tab" onclick="switchTab('all')">All Interviews</button>
+</div>
+
+<!-- ══════════ TAB: INTERVIEW ══════════ -->
+<div id="tab-interview">
+
+  <!-- STEP: START FORM -->
+  <div id="step-start" class="card">
+    <div class="card-title">📋 Candidate Setup</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Candidate Name</label>
+        <input type="text" id="candidateName" placeholder="e.g. Rahul Sharma"/>
+      </div>
+      <div class="form-group">
+        <label>Experience Level</label>
+        <select id="experienceLevel">
+          <option value="JUNIOR">Junior (0–2 yrs)</option>
+          <option value="MID" selected>Mid (2–5 yrs)</option>
+          <option value="SENIOR">Senior (5+ yrs)</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Technical Topic</label>
+      <input type="text" id="topic" placeholder="e.g. Java, Spring Boot, React, SQL, Python…"/>
+    </div>
+    <div class="form-group">
+      <label>Questions Per Round</label>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <input type="range" id="qRange" min="1" max="15" value="5"
+          oninput="syncQ(this.value)"
+          style="flex:1;min-width:140px;accent-color:var(--accent);cursor:pointer"/>
+        <input type="number" id="qInput" min="1" max="15" value="5"
+          oninput="syncQ(this.value)"
+          style="width:72px;text-align:center;font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700;color:var(--accent)"/>
+        <span style="font-size:13px;color:var(--muted);white-space:nowrap">per round (1–15)</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="qchip" onclick="setQ(3)">Quick · 3</button>
+        <button class="qchip active" onclick="setQ(5)">Standard · 5</button>
+        <button class="qchip" onclick="setQ(8)">Full · 8</button>
+        <button class="qchip" onclick="setQ(12)">Deep · 12</button>
+      </div>
+    </div>
+    <div style="background:rgba(124,111,255,.07);border:1px solid rgba(124,111,255,.2);
+      border-radius:10px;padding:14px 18px;margin-bottom:20px;font-size:13px;color:var(--muted);line-height:1.7">
+      🎯 <strong style="color:var(--text)">3-Round Process:</strong>
+      Round 1 (Core Technical) → Round 2 (Advanced Technical) → Round 3 (Managerial/Behavioural).
+      Each round has a pass threshold of <strong style="color:var(--accent2)">6.0/10</strong>.
+      Fail any round and the interview ends there.
+    </div>
+    <button class="btn btn-primary" onclick="startInterview()">⚡ Begin Interview</button>
+  </div>
+
+  <!-- STEP: Q&A -->
+  <div id="step-qa" class="card hidden">
+    <div id="roundBanner" class="round-banner r1">
+      <div class="rb-icon" id="rbIcon">🧩</div>
+      <div>
+        <div class="rb-title" id="rbTitle">Round 1 — Core Technical</div>
+        <div class="rb-focus" id="rbFocus"></div>
+      </div>
+    </div>
+    <div class="q-header">
+      <span class="q-badge" id="qBadge">Q 1 / 5</span>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)" id="roundPip">Round 1 of 3</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:20%"></div></div>
+    <div class="question-text" id="questionText">Loading…</div>
+    <div id="feedbackBlock" class="feedback-block hidden">
+      <div class="fb-label">🤖 AI Feedback</div>
+      <div class="fb-text" id="feedbackText"></div>
+      <div class="score-chip">Score: <strong id="scoreVal">0</strong> / 10</div>
+    </div>
+    <div class="form-group">
+      <label>Your Answer</label>
+      <textarea id="answerText" placeholder="Type your answer here…"></textarea>
+    </div>
+    <button class="btn btn-success" id="submitBtn" onclick="submitAnswer()">Submit Answer →</button>
+  </div>
+
+  <!-- STEP: ROUND RESULT -->
+  <div id="step-roundresult" class="hidden">
+    <div id="roundResultCard" class="round-result">
+      <div class="rr-verdict" id="rrVerdict"></div>
+      <div class="rr-rating"><span id="rrRating">0</span><span>/10</span></div>
+      <div class="rr-feedback" id="rrFeedback"></div>
+      <!-- next round preview (cleared) -->
+      <div id="nextRoundPreview" class="next-round-preview hidden">
+        <div class="nrp-label">Next Up</div>
+        <div class="nrp-title" id="nrpTitle"></div>
+        <div class="nrp-focus" id="nrpFocus"></div>
+      </div>
+      <div class="btn-row" id="rrBtns"></div>
+    </div>
+  </div>
+
+  <!-- STEP: LOADING -->
+  <div id="step-loading" class="card hidden">
+    <div class="loader-wrap">
+      <div class="loader"></div>
+      <div class="loader-text" id="loaderText">Thinking…</div>
+    </div>
+  </div>
+
+  <!-- STEP: REPORT -->
+  <div id="step-report" class="hidden">
+    <div class="report-hero">
+      <div id="verdictBadge" class="verdict-badge vb-pass">Loading…</div>
+      <div class="rating-ring">
+        <svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/>
+          <circle class="ring-fill" id="ringFill" cx="60" cy="60" r="52"
+            stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+        <div><div class="rating-num" id="ratingNum">0</div><div class="rating-sub">/ 10</div></div>
+      </div>
+      <div id="repName" style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:4px"></div>
+      <div id="repMeta" style="font-size:13px;color:var(--muted)"></div>
+    </div>
+
+    <div class="rounds-grid" id="roundsGrid"></div>
+
+    <div class="card" style="margin-bottom:18px">
+      <div class="card-title">🧠 Overall Assessment</div>
+      <div style="font-size:14px;line-height:1.8;color:var(--muted)" id="overallFeedback"></div>
+    </div>
+
+    <div id="roundsBreakdown"></div>
+
+    <div class="btn-row" style="margin-top:20px">
+      <button class="btn btn-outline" onclick="newInterview()">← New Interview</button>
+      <button class="btn btn-primary" onclick="switchTab('all')">All Interviews →</button>
+    </div>
+  </div>
+
+</div><!-- /tab-interview -->
+
+<!-- ══════════ TAB: ALL ══════════ -->
+<div id="tab-all" class="hidden">
+  <div class="card">
+    <div class="card-title">📊 Interview History</div>
+    <div id="allList"><div class="loader-wrap"><div class="loader"></div></div></div>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+const API = 'http://localhost:8080/api/interviews';
+let iId = null, curRound = 1, qPerRound = 5;
+
+const ROUND_META = {
+  TECHNICAL_ROUND_1: {cls:'r1', icon:'🧩', pip:1},
+  TECHNICAL_ROUND_2: {cls:'r2', icon:'⚙️', pip:2},
+  MANAGERIAL_ROUND:  {cls:'r3', icon:'🤝', pip:3},
+};
+
+/* ── TABS ─────────────────────────────────────────── */
+function switchTab(t) {
+  ['interview','all'].forEach(x => {
+    document.getElementById('tab-'+x).classList.toggle('hidden', x !== t);
+    document.querySelectorAll('.tab')[x==='interview'?0:1].classList.toggle('active', x===t);
+  });
+  if (t==='all') loadAll();
+}
+
+/* ── PIPELINE HIGHLIGHT ───────────────────────────── */
+function highlightPipeline(roundType, clearedMap) {
+  [1,2,3].forEach(n => {
+    const icon  = document.getElementById('pipeIcon'+n);
+    const label = document.getElementById('pipeLabel'+n);
+    icon.className = 'pipe-icon';
+    label.className = 'pipe-label';
+    const m = Object.values(ROUND_META).find(x => x.pip === n);
+    const rt = Object.keys(ROUND_META).find(k => ROUND_META[k].pip === n);
+    if (clearedMap && rt in clearedMap) {
+      icon.classList.add(clearedMap[rt] ? 'cleared' : 'failed');
+      icon.textContent = clearedMap[rt] ? '✅' : '❌';
+    }
+    if (roundType && ROUND_META[roundType] && ROUND_META[roundType].pip === n) {
+      icon.classList.add('active');
+      label.classList.add('active');
+    }
+  });
+}
+
+/* ── START INTERVIEW ──────────────────────────────── */
+async function startInterview() {
+  const name  = val('candidateName');
+  const topic = val('topic');
+  const level = val('experienceLevel');
+  qPerRound   = parseInt(val('qInput')) || 5;
+  if (!name.trim() || !topic.trim()) { toast('Fill in name and topic.','error'); return; }
+  showStep('loading'); setLoader('Starting Round 1 — generating first question…');
+  try {
+    const res = await post('/start', {candidateName:name, topic, experienceLevel:level, questionsPerRound:qPerRound});
+    iId = res.interviewId;
+    renderQuestion(res);
+    highlightPipeline(res.roundType, {});
+    showStep('qa');
+  } catch(e) { showStep('start'); toast('Error: '+e.message,'error'); }
+}
+
+/* ── SUBMIT ANSWER ────────────────────────────────── */
+async function submitAnswer() {
+  const answer = val('answerText');
+  if (!answer.trim()) { toast('Please write an answer.','error'); return; }
+  document.getElementById('submitBtn').disabled = true;
+  showStep('loading'); setLoader('Evaluating your answer…');
+  try {
+    const res = await post('/'+iId+'/answer', {answer});
+    if (res.nextAction === 'ANSWER_NEXT') {
+      // show feedback then next question
+      showStep('qa');
+      showFeedback(res.feedback, res.score);
+      await sleep(2600);
+      hideFeedback();
+      renderQuestion({
+        roundId: res.roundId,
+        roundType: document.getElementById('rbTitle').dataset.rt,
+        roundLabel: document.getElementById('rbTitle').textContent,
+        roundFocus: document.getElementById('rbFocus').textContent,
+        roundNumber: curRound,
+        questionNumber: res.nextQuestionNumber,
+        totalQuestionsInRound: res.totalQuestionsInRound,
+        question: res.nextQuestion,
+      });
+      document.getElementById('submitBtn').disabled = false;
+    } else if (res.nextAction === 'ROUND_RESULT') {
+      renderRoundResult(res, false);
+      showStep('roundresult');
+    } else {
+      // INTERVIEW_COMPLETE
+      renderRoundResult(res, true);
+      showStep('roundresult');
+    }
+  } catch(e) {
+    showStep('qa');
+    document.getElementById('submitBtn').disabled = false;
+    toast('Error: '+e.message,'error');
+  }
+}
+
+/* ── NEXT ROUND ───────────────────────────────────── */
+async function goNextRound() {
+  showStep('loading'); setLoader('Starting next round — generating first question…');
+  try {
+    const res = await post('/'+iId+'/next-round', {});
+    curRound = res.roundNumber;
+    renderQuestion(res);
+    highlightPipeline(res.roundType, {});
+    showStep('qa');
+  } catch(e) { showStep('start'); toast('Error: '+e.message,'error'); }
+}
+
+/* ── VIEW REPORT ──────────────────────────────────── */
+async function viewReport(id) {
+  const targetId = id || iId;
+  switchTab('interview');
+  showStep('loading'); setLoader('Generating final report…');
+  try {
+    const r = await get('/'+targetId+'/report');
+    renderReport(r);
+    showStep('report');
+  } catch(e) { showStep('start'); toast('Could not load report.','error'); }
+}
+
+/* ── RENDER QUESTION ──────────────────────────────── */
+function renderQuestion(res) {
+  const m = ROUND_META[res.roundType] || ROUND_META.TECHNICAL_ROUND_1;
+  const banner = document.getElementById('roundBanner');
+  banner.className = 'round-banner ' + m.cls;
+  document.getElementById('rbIcon').textContent = m.icon;
+  const rbTitle = document.getElementById('rbTitle');
+  rbTitle.textContent = res.roundLabel;
+  rbTitle.dataset.rt = res.roundType;
+  document.getElementById('rbFocus').textContent = res.roundFocus || '';
+  document.getElementById('qBadge').textContent = `Q ${res.questionNumber} / ${res.totalQuestionsInRound}`;
+  document.getElementById('roundPip').textContent = `Round ${res.roundNumber || curRound} of 3`;
+  document.getElementById('progressFill').style.width =
+    ((res.questionNumber / res.totalQuestionsInRound) * 100) + '%';
+  document.getElementById('questionText').textContent = res.question;
+  document.getElementById('answerText').value = '';
+  hideFeedback();
+  document.getElementById('submitBtn').disabled = false;
+}
+
+/* ── RENDER ROUND RESULT ──────────────────────────── */
+function renderRoundResult(res, isFinal) {
+  const card = document.getElementById('roundResultCard');
+  const cleared = res.roundCleared;
+  card.className = 'round-result ' + (cleared ? 'cleared' : 'failed');
+  document.getElementById('rrVerdict').textContent = res.roundVerdict;
+  document.getElementById('rrVerdict').style.color = cleared ? 'var(--pass)' : 'var(--fail)';
+  document.getElementById('rrRating').textContent = res.roundRating?.toFixed(1) || '—';
+  document.getElementById('rrFeedback').textContent = res.roundFeedback || '';
+
+  // next round preview
+  const preview = document.getElementById('nextRoundPreview');
+  if (cleared && res.nextRoundLabel && !isFinal) {
+    preview.classList.remove('hidden');
+    document.getElementById('nrpTitle').textContent = res.nextRoundLabel;
+    document.getElementById('nrpFocus').textContent = res.nextRoundFocus || '';
+  } else {
+    preview.classList.add('hidden');
+  }
+
+  // pipeline update
+  const clearedMap = {};
+  if (cleared) clearedMap[document.getElementById('rbTitle').dataset.rt] = true;
+  else clearedMap[document.getElementById('rbTitle').dataset.rt] = false;
+  highlightPipeline(null, clearedMap);
+
+  // buttons
+  const btns = document.getElementById('rrBtns');
+  btns.innerHTML = '';
+  if (!isFinal && cleared && res.nextRoundLabel) {
+    btns.innerHTML = `
+      <button class="btn btn-warn" onclick="goNextRound()">Proceed to ${esc(res.nextRoundLabel)} →</button>`;
+  } else {
+    btns.innerHTML = `
+      <button class="btn btn-outline" onclick="newInterview()" style="flex:1">← New Interview</button>
+      <button class="btn btn-primary" onclick="viewReport()" style="flex:1">📄 View Full Report</button>`;
+  }
+}
+
+/* ── RENDER REPORT ────────────────────────────────── */
+function renderReport(r) {
+  const pass = r.finalQualified;
+  document.getElementById('verdictBadge').textContent = r.verdict;
+  document.getElementById('verdictBadge').className = 'verdict-badge ' + (pass?'vb-pass':'vb-fail');
+  const rating = r.finalRating || 0;
+  const offset = 326.7 - (rating/10)*326.7;
+  const fill = document.getElementById('ringFill');
+  fill.style.stroke = pass ? 'var(--pass)' : 'var(--fail)';
+  setTimeout(() => fill.style.strokeDashoffset = offset, 200);
+  animCount('ratingNum', 0, rating, 1200, 1);
+  document.getElementById('repName').textContent = r.candidateName;
+  document.getElementById('repMeta').textContent =
+    r.topic + ' · ' + r.experienceLevel + ' · ' + r.roundsCleared + '/' + r.totalRounds + ' rounds cleared';
+  document.getElementById('overallFeedback').textContent = r.overallFeedback;
+
+  // Round summary cards
+  const grid = document.getElementById('roundsGrid');
+  grid.innerHTML = '';
+  const rcCls = ['rc-r1','rc-r2','rc-r3'];
+  (r.rounds || []).forEach((rd, i) => {
+    const sc = rd.roundRating || 0;
+    const div = document.createElement('div');
+    div.className = 'round-card ' + (rcCls[i]||'rc-r1');
+    div.innerHTML = `
+      <div class="rc-label">${esc(rd.roundLabel)}</div>
+      <div class="rc-rating" style="color:${rd.roundCleared?'var(--pass)':'var(--fail)'}">${sc.toFixed(1)}</div>
+      <div class="rc-verdict" style="color:${rd.roundCleared?'var(--pass)':'var(--fail)'}">${rd.roundVerdict}</div>`;
+    grid.appendChild(div);
+  });
+
+  // Per-round Q&A breakdown
+  const breakdown = document.getElementById('roundsBreakdown');
+  breakdown.innerHTML = '';
+  (r.rounds || []).forEach((rd, ri) => {
+    const section = document.createElement('div');
+    section.className = 'card';
+    section.style.marginBottom = '16px';
+    section.innerHTML = `<div class="card-title">${esc(rd.roundLabel)}</div>`;
+    (rd.qaDetails || []).forEach((qa, qi) => {
+      const sc = qa.questionScore || 0;
+      const cls = sc>=7?'sc-hi':sc>=4?'sc-mi':'sc-lo';
+      const item = document.createElement('div');
+      item.className = 'qa-item';
+      item.style.animationDelay = (qi*0.06)+'s';
+      item.innerHTML = `
+        <div class="qa-num">Q${qa.questionNumber}
+          <span class="sc-chip ${cls}">${sc}/10</span></div>
+        <div class="qa-q">${esc(qa.question)}</div>
+        <div class="qa-a">💬 ${esc(qa.answer||'(no answer)')}</div>
+        <div class="qa-fb">🤖 ${esc(qa.aiFeedback||'')}</div>`;
+      section.appendChild(item);
+    });
+    breakdown.appendChild(section);
+  });
+}
+
+/* ── LOAD ALL INTERVIEWS ──────────────────────────── */
+async function loadAll() {
+  document.getElementById('allList').innerHTML = '<div class="loader-wrap"><div class="loader"></div></div>';
+  try {
+    const list = await get('');
+    const el = document.getElementById('allList');
+    if (!list.length) {
+      el.innerHTML = '<p style="text-align:center;color:var(--muted);padding:32px">No interviews yet.</p>';
+      return;
+    }
+    el.innerHTML = '<div class="interviews-list"></div>';
+    const c = el.querySelector('.interviews-list');
+    list.reverse().forEach((iv, i) => {
+      const done = iv.status === 'COMPLETED';
+      const fail = iv.status === 'ROUND_FAILED';
+      const div = document.createElement('div');
+      div.className = 'interview-row';
+      div.style.animationDelay = (i*0.05)+'s';
+      const pillCls = done?'pill-done':fail?'pill-fail':'pill-prog';
+      const pillTxt = done?'Selected':fail?'Not Selected':'In Progress';
+      div.innerHTML = `
+        <div class="irow-info">
+          <div class="irow-name">${esc(iv.candidateName)}</div>
+          <div class="irow-meta">${esc(iv.topic)} · ${iv.experienceLevel} · ${iv.roundsCleared}/3 rounds · ${fmtDate(iv.startedAt)}</div>
+        </div>
+        <div class="irow-right">
+          ${iv.finalRating!=null?`<span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:${iv.finalQualified?'var(--pass)':'var(--fail)'}">${iv.finalRating}/10</span>`:''}
+          <span class="status-pill ${pillCls}">${pillTxt}</span>
+        </div>`;
+      if (done||fail) div.onclick = () => viewReport(iv.id);
+      c.appendChild(div);
+    });
+  } catch(e) {
+    document.getElementById('allList').innerHTML =
+      `<p style="text-align:center;color:var(--fail);padding:32px">Could not load.<br><small>${e.message}</small></p>`;
+  }
+}
+
+function newInterview() {
+  iId=null; curRound=1;
+  // reset pipeline
+  [1,2,3].forEach(n=>{
+    document.getElementById('pipeIcon'+n).className='pipe-icon';
+    document.getElementById('pipeLabel'+n).className='pipe-label';
+    const icons=['🧩','⚙️','🤝'];
+    document.getElementById('pipeIcon'+n).textContent=icons[n-1];
+  });
+  showStep('start');
+}
+
+/* ── HELPERS ──────────────────────────────────────── */
+function showStep(s) {
+  ['start','qa','loading','roundresult','report'].forEach(id=>{
+    const el=document.getElementById('step-'+id); if(el) el.classList.add('hidden');
+  });
+  const t=document.getElementById('step-'+s); if(t) t.classList.remove('hidden');
+}
+function setLoader(m){document.getElementById('loaderText').textContent=m}
+function val(id){return document.getElementById(id).value}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function fmtDate(s){if(!s)return'—';return new Date(s).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+function showFeedback(fb,sc){
+  document.getElementById('feedbackText').textContent=fb;
+  document.getElementById('scoreVal').textContent=sc;
+  document.getElementById('feedbackBlock').classList.remove('hidden');
+}
+function hideFeedback(){document.getElementById('feedbackBlock').classList.add('hidden')}
+function animCount(id,from,to,dur,dec){
+  const el=document.getElementById(id);const start=performance.now();
+  function step(now){const p=Math.min((now-start)/dur,1);
+    el.textContent=(from+(to-from)*(1-Math.pow(1-p,3))).toFixed(dec);
+    if(p<1)requestAnimationFrame(step);}
+  requestAnimationFrame(step);
+}
+function syncQ(v){
+  const n=Math.min(15,Math.max(1,parseInt(v)||1));
+  document.getElementById('qRange').value=n;
+  document.getElementById('qInput').value=n;
+  document.querySelectorAll('.qchip').forEach(c=>{
+    const cv=parseInt(c.textContent.split('·')[1]);
+    c.classList.toggle('active',cv===n);
+  });
+}
+function setQ(n){syncQ(n)}
+
+let toastTimer;
+function toast(msg,type=''){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='show '+(type||'');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.className='',3500);
+}
+async function get(path){
+  const r=await fetch(API+path);
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'Server error '+r.status);}
+  return r.json();
+}
+async function post(path,body){
+  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.error||'Server error '+r.status);}
+  return r.json();
+}
+</script>
+</body>
+</html>
